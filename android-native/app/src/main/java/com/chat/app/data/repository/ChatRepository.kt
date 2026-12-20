@@ -1,6 +1,7 @@
 package com.chat.app.data.repository
 
 import com.chat.app.data.api.ChatApi
+import com.chat.app.util.AppLog
 import com.chat.app.data.di.AppContainer
 import com.chat.app.data.model.*
 import com.squareup.moshi.Moshi
@@ -24,7 +25,7 @@ class ChatRepository(
         val res = api.login(LoginRequest(username, password))
         if (res.isSuccessful && res.body() != null) {
             val body = res.body()!!
-            android.util.Log.d("ChatRepository", "login: token=${body.token?.take(8)}... user=${body.user?.username ?: "null"}")
+            AppLog.info("ChatRepository", "login: token=${body.token?.take(8)}... user=${body.user?.username ?: "null"}")
             if (body.user != null) container.saveAuth(body.token, body.user)
             return body
         }
@@ -35,7 +36,7 @@ class ChatRepository(
         val res = api.register(RegisterRequest(username, password, chatCode))
         if (res.isSuccessful && res.body() != null) {
             val body = res.body()!!
-            android.util.Log.d("ChatRepository", "register: token=${body.token?.take(8)}... user=${body.user?.username ?: "null"}")
+            AppLog.info("ChatRepository", "register: token=${body.token?.take(8)}... user=${body.user?.username ?: "null"}")
             if (body.user != null) container.saveAuth(body.token, body.user)
             return body
         }
@@ -65,7 +66,7 @@ class ChatRepository(
                 }
             }
         }
-            .onFailure { android.util.Log.e("ChatRepository", "getChats failed: ${it.message}") }
+            .onFailure { AppLog.error("ChatRepository", "getChats failed: ${it.message}") }
             .getOrElse { emptyList() }
     }
 
@@ -73,11 +74,11 @@ class ChatRepository(
         val result = api.getMessages(chatId)
         if (!result.isSuccessful) {
             val errMsg = parseError(result)
-            android.util.Log.e("ChatRepository", "getMessages ${result.code()}: $errMsg")
+            AppLog.error("ChatRepository", "getMessages ${result.code()}: $errMsg")
             error(errMsg)
         }
         val body = result.body()
-        android.util.Log.d("ChatRepository", "getMessages $chatId -> ${body?.messages?.size ?: 0} messages")
+        AppLog.info("ChatRepository", "getMessages $chatId -> ${body?.messages?.size ?: 0} messages")
         return body?.messages ?: emptyList()
     }
 
@@ -91,7 +92,7 @@ class ChatRepository(
         val res = api.getContacts()
         if (!res.isSuccessful) {
             val errMsg = parseError(res)
-            android.util.Log.e("ChatRepository", "getContacts ${res.code()}: $errMsg")
+            AppLog.error("ChatRepository", "getContacts ${res.code()}: $errMsg")
             error(errMsg)
         }
         return res.body()?.contacts ?: emptyList()
@@ -101,13 +102,13 @@ class ChatRepository(
         return runCatching {
             val res = api.searchUser(query)
             if (!res.isSuccessful) {
-                android.util.Log.e("ChatRepository", "searchUser ${res.code()}: ${parseError(res)}")
+                AppLog.error("ChatRepository", "searchUser ${res.code()}: ${parseError(res)}")
                 emptyList()
             } else {
                 res.body()?.users ?: emptyList()
             }
         }
-            .onFailure { android.util.Log.e("ChatRepository", "searchUser failed: ${it.message}") }
+            .onFailure { AppLog.error("ChatRepository", "searchUser failed: ${it.message}") }
             .getOrElse { emptyList() }
     }
 
@@ -125,7 +126,7 @@ class ChatRepository(
         val res = api.incomingRequests()
         if (!res.isSuccessful) {
             val errMsg = parseError(res)
-            android.util.Log.e("ChatRepository", "incomingRequests ${res.code()}: $errMsg")
+            AppLog.error("ChatRepository", "incomingRequests ${res.code()}: $errMsg")
             error(errMsg)
         }
         return res.body()?.requests ?: emptyList()
@@ -163,7 +164,7 @@ class ChatRepository(
 
     suspend fun getComments(momentId: String): List<MomentComment> {
         return runCatching { api.getComments(momentId).body() ?: emptyList() }
-            .onFailure { android.util.Log.e("ChatRepository", "getComments failed: ${it.message}") }
+            .onFailure { AppLog.error("ChatRepository", "getComments failed: ${it.message}") }
             .getOrElse { emptyList() }
     }
 

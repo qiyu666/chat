@@ -1,5 +1,7 @@
 package com.chat.app.ui.profile
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +29,11 @@ import com.chat.app.data.model.Transaction
 import com.chat.app.data.model.TransactionPage
 import com.chat.app.data.model.User
 import com.chat.app.ui.chats.EmptyState
+import com.chat.app.util.AppLog
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ProfileScreen(
@@ -37,6 +44,20 @@ fun ProfileScreen(
     val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as android.app.Application
     val container = app.chatContainer
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.StartCreateDocument()) { uri ->
+        if (uri == null) {
+            onSnack("已取消导出")
+            return@rememberLauncherForActivityResult
+        }
+        runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(AppLog.buildText().toByteArray())
+            } ?: error("无法写入文件")
+        }.onSuccess { onSnack("日志已导出") }
+            .onFailure { onSnack("导出失败：${it.message}") }
+    }
 
     var balance by remember { mutableStateOf(Balance("0.00")) }
     var page by remember { mutableStateOf(TransactionPage(emptyList(), 1, 0)) }
@@ -197,6 +218,10 @@ fun ProfileScreen(
             SettingRow(icon = Icons.Default.Password, label = "修改账号密码", desc = "", onClick = { onSnack("下一期支持") })
         }
         item {
+            SettingRow(icon = Icons.Default.Description, label = "导出日志", desc = "导出应用日志为 txt 文件", onClick = {
+                val name = "chat-log-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())}.txt"
+                exportLog.launch(name)
+            })
             SettingRow(icon = Icons.Default.Refresh, label = "刷新数据", desc = "", onClick = { scope.launch { loadAll() } })
         }
         item { Spacer(Modifier.height(12.dp)) }

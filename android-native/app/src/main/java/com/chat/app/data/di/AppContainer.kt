@@ -14,6 +14,7 @@ import com.chat.app.data.model.StringOrListJsonAdapterFactory
 import com.chat.app.data.model.User
 import com.chat.app.data.model.UserJsonAdapterFactory
 import com.chat.app.data.websocket.WebSocketManager
+import com.chat.app.util.AppLog
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CoroutineScope
@@ -72,12 +73,25 @@ class AppContainer(private val context: Context) {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
+        // 只记录请求行/响应状态，不记录 body（避免 token 等敏感信息进导出日志）
+        val requestLog = Interceptor { chain ->
+            val req = chain.request()
+            val start = System.currentTimeMillis()
+            val resp = chain.proceed(req)
+            val cost = System.currentTimeMillis() - start
+            AppLog.info("Http", "${req.method} ${req.url.encodedPath} -> ${resp.code} (${cost}ms)")
+            if (resp.code == 401 || resp.code >= 500) {
+                AppLog.warn("Http", "异常状态 ${resp.code}: ${req.method} ${req.url.encodedPath}")
+            }
+            resp
+        }
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
             .callTimeout(15, TimeUnit.SECONDS)
             .addInterceptor(authInterceptor)
+            .addInterceptor(requestLog)
             .addInterceptor(logging)
             .build()
     }
@@ -120,9 +134,9 @@ class AppContainer(private val context: Context) {
     suspend fun initDataStore() {
         try {
             val prefs = context.dataStore.data.first()
-            android.util.Log.d("AppContainer", "DataStore initialized: hasToken=${!prefs[KEY_TOKEN].isNullOrBlank()}")
+            AppLog.info("AppContainer", "DataStore initialized: hasToken=${!prefs[KEY_TOKEN].isNullOrBlank()}")
         } catch (e: Exception) {
-            android.util.Log.e("AppContainer", "DataStore init failed: ${e.message}", e)
+            AppLog.error("AppContainer", "DataStore init failed: ${e.message}", e)
         }
     }
 
@@ -131,7 +145,7 @@ class AppContainer(private val context: Context) {
             prefs[KEY_TOKEN] = token
             prefs[KEY_USER_JSON] = moshi.adapter(User::class.java).toJson(user)
         }
-        android.util.Log.d("AppContainer", "saveAuth: token saved (${token.take(8)}...)")
+        AppLog.info("AppContainer", "saveAuth: token saved (${token.take(8)}...)")
     }
 
     suspend fun clearAuth() {
@@ -139,7 +153,7 @@ class AppContainer(private val context: Context) {
             prefs.remove(KEY_TOKEN)
             prefs.remove(KEY_USER_JSON)
         }
-        android.util.Log.d("AppContainer", "clearAuth: token cleared")
+        AppLog.info("AppContainer", "clearAuth: token cleared")
     }
 
     suspend fun currentToken(): String? = tokenFlow.first()
