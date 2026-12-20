@@ -9,7 +9,7 @@ export default defineConfig({
     host: '0.0.0.0',
     proxy: {
       '/api': {
-        target: 'https://chat-api.aiit.cc.cd',
+        target: 'https://chat-api.aiit.us.ci',
         changeOrigin: true
       }
     }

@@ -55,7 +55,7 @@ export async function uploadToImgbb(file, maxWidth = 600) {
 /**
  * 降级：上传到 Cloudflare Worker（D1 存储）
  */
-const API_BASE = 'https://chat-api.aiit.cc.cd/api'
+const API_BASE = 'https://chat-api.aiit.us.ci/api'
 
 async function uploadToWorker(blob, token) {
   const arrayBuffer = await blob.arrayBuffer()

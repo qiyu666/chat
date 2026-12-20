@@ -39,7 +39,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class AppContainer(private val context: Context) {
 
     companion object {
-        private const val API_BASE = "https://chat-api.aiit.cc.cd/api/"
+        private const val API_BASE = "https://chat-api.aiit.us.ci/api/"
         private val KEY_TOKEN = stringPreferencesKey("auth_token")
         private val KEY_USER_JSON = stringPreferencesKey("auth_user_json")
     }

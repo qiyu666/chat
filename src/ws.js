@@ -1,5 +1,5 @@
 const RECONNECT_DELAY = 3000
-const BASE_URL = 'https://chat-api.aiit.cc.cd'
+const BASE_URL = 'https://chat-api.aiit.us.ci'
 
 let ws = null
 let chatId = null

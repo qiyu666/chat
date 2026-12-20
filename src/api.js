@@ -1,4 +1,4 @@
-const API_BASE = 'https://chat-api.aiit.cc.cd/api'
+const API_BASE = 'https://chat-api.aiit.us.ci/api'
 
 const api = {
   async request(method, path, body = null) {
