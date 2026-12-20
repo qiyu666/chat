@@ -18,7 +18,8 @@ data class ContactsUiState(
     val requests: List<FriendRequest> = emptyList(),
     val searchResults: List<User> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val contactsError: String? = null,
+    val requestsError: String? = null
 )
 
 class ContactsViewModel(app: Application) : AndroidViewModel(app) {
@@ -32,19 +33,15 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     val uiState: StateFlow<ContactsUiState> = _uiState.asStateFlow()
 
     fun setLoading(v: Boolean) {
-        _uiState.value = _uiState.value.copy(isLoading = v, error = null)
-    }
-
-    fun setError(v: String?) {
-        _uiState.value = _uiState.value.copy(error = v)
+        _uiState.value = _uiState.value.copy(isLoading = v)
     }
 
     fun loadContacts() {
         viewModelScope.launch {
             setLoading(true)
             runCatching { repository.getContacts() }
-                .onSuccess { _uiState.value = _uiState.value.copy(contacts = it, isLoading = false) }
-                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, error = it.message) }
+                .onSuccess { _uiState.value = _uiState.value.copy(contacts = it, isLoading = false, contactsError = null) }
+                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, contactsError = it.message) }
         }
     }
 
@@ -52,8 +49,8 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             setLoading(true)
             runCatching { repository.incomingRequests() }
-                .onSuccess { _uiState.value = _uiState.value.copy(requests = it, isLoading = false) }
-                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, error = it.message) }
+                .onSuccess { _uiState.value = _uiState.value.copy(requests = it, isLoading = false, requestsError = null) }
+                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, requestsError = it.message) }
         }
     }
 
@@ -66,7 +63,6 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             setLoading(true)
             runCatching { repository.searchUser(query) }
                 .onSuccess { _uiState.value = _uiState.value.copy(searchResults = it, isLoading = false) }
-                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, error = it.message) }
         }
     }
 

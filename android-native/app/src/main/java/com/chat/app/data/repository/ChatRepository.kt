@@ -12,6 +12,7 @@ class ChatRepository(
     private val moshi: Moshi
 ) {
     private fun parseError(res: Response<*>): String {
+        if (res.code() == 401) return "未登录或登录已失效，请重新登录"
         return runCatching {
             res.errorBody()?.string()?.let { body ->
                 moshi.adapter(ErrorResponse::class.java).fromJson(body)?.error
@@ -53,7 +54,7 @@ class ChatRepository(
             val sessions = api.getChats().body() ?: emptyList()
             if (sessions.isEmpty()) return@runCatching emptyList()
             // Enrich chat session names using contacts data (server returns friend_id=D1ID, not username)
-            val contacts = runCatching { api.getContacts().body() ?: emptyList() }.getOrNull() ?: emptyList()
+            val contacts = runCatching { api.getContacts().body()?.contacts ?: emptyList() }.getOrNull() ?: emptyList()
             val usernameMap = contacts.associateBy({ it.id }, { it.username })
             sessions.map { s ->
                 val friendId = s.friend_id_raw
@@ -87,13 +88,25 @@ class ChatRepository(
     }
 
     suspend fun getContacts(): List<Contact> {
-        return runCatching { api.getContacts().body() ?: emptyList() }
-            .onFailure { android.util.Log.e("ChatRepository", "getContacts failed: ${it.message}") }
-            .getOrElse { emptyList() }
+        val res = api.getContacts()
+        if (!res.isSuccessful) {
+            val errMsg = parseError(res)
+            android.util.Log.e("ChatRepository", "getContacts ${res.code()}: $errMsg")
+            error(errMsg)
+        }
+        return res.body()?.contacts ?: emptyList()
     }
 
     suspend fun searchUser(query: String): List<User> {
-        return runCatching { api.searchUser(query).body() ?: emptyList() }
+        return runCatching {
+            val res = api.searchUser(query)
+            if (!res.isSuccessful) {
+                android.util.Log.e("ChatRepository", "searchUser ${res.code()}: ${parseError(res)}")
+                emptyList()
+            } else {
+                res.body()?.users ?: emptyList()
+            }
+        }
             .onFailure { android.util.Log.e("ChatRepository", "searchUser failed: ${it.message}") }
             .getOrElse { emptyList() }
     }
@@ -108,7 +121,15 @@ class ChatRepository(
         return res.isSuccessful
     }
 
-    suspend fun incomingRequests(): List<FriendRequest> = api.incomingRequests().body() ?: emptyList()
+    suspend fun incomingRequests(): List<FriendRequest> {
+        val res = api.incomingRequests()
+        if (!res.isSuccessful) {
+            val errMsg = parseError(res)
+            android.util.Log.e("ChatRepository", "incomingRequests ${res.code()}: $errMsg")
+            error(errMsg)
+        }
+        return res.body()?.requests ?: emptyList()
+    }
     suspend fun sendFriendRequest(username: String, message: String? = null): Boolean {
         val body = mutableMapOf<String, String>("username" to username)
         if (!message.isNullOrBlank()) body["message"] = message

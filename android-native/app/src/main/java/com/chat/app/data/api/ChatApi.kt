@@ -24,10 +24,10 @@ interface ChatApi {
 
     // ===== 联系人 =====
     @GET("contacts")
-    suspend fun getContacts(): Response<List<Contact>>
+    suspend fun getContacts(): Response<ContactsListResponse>
 
     @GET("contacts/search")
-    suspend fun searchUser(@Query("q") query: String): Response<List<User>>
+    suspend fun searchUser(@Query("q") query: String): Response<UserSearchResponse>
 
     @POST("contacts/add")
     suspend fun addFriend(@Body body: Map<String, String>): Response<MessageResponse>
@@ -37,7 +37,7 @@ interface ChatApi {
 
     // ===== 好友申请 =====
     @GET("friend-requests/incoming")
-    suspend fun incomingRequests(): Response<List<FriendRequest>>
+    suspend fun incomingRequests(): Response<IncomingRequestsResponse>
 
     @POST("friend-requests/send")
     suspend fun sendFriendRequest(@Body body: Map<String, String>): Response<MessageResponse>

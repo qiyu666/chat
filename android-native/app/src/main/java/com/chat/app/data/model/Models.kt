@@ -77,11 +77,26 @@ data class Contact(
 )
 
 @JsonClass(generateAdapter = true)
+data class ContactsListResponse(
+    val contacts: List<Contact> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
 data class FriendRequest(
     val id: String,
     val from_username: String,
     val message: String? = null,
     val created_at: String
+)
+
+@JsonClass(generateAdapter = true)
+data class IncomingRequestsResponse(
+    val requests: List<FriendRequest> = emptyList()
+)
+
+@JsonClass(generateAdapter = true)
+data class UserSearchResponse(
+    val users: List<User> = emptyList()
 )
 
 // ============ 朋友圈 ============

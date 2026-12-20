@@ -109,7 +109,7 @@ fun ContactsScreen(viewModel: ContactsViewModel = viewModel(), onContactClick: (
                 is ContactTab.Contacts -> ContactsTab(
                     contacts = uiState.contacts,
                     isLoading = uiState.isLoading && uiState.contacts.isEmpty(),
-                    error = uiState.error,
+                    error = uiState.contactsError,
                     onDelete = { viewModel.deleteContact(it) },
                     onRefresh = { viewModel.loadContacts() },
                     onContactClick = onContactClick
@@ -117,7 +117,7 @@ fun ContactsScreen(viewModel: ContactsViewModel = viewModel(), onContactClick: (
                 is ContactTab.Requests -> RequestsTab(
                     requests = uiState.requests,
                     isLoading = uiState.isLoading && uiState.requests.isEmpty(),
-                    error = uiState.error,
+                    error = uiState.requestsError,
                     onAccept = { viewModel.acceptRequest(it) },
                     onReject = { viewModel.rejectRequest(it) },
                     onRefresh = { viewModel.loadRequests() }
@@ -406,8 +406,6 @@ private fun SearchTab(viewModel: ContactsViewModel, onSnack: (String) -> Unit) {
                     Text("搜索中...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        } else if (uiState.error != null && uiState.searchResults.isEmpty()) {
-            Text(uiState.error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         } else if (uiState.searchResults.isEmpty() && query.trim().length >= 2) {
             EmptyState(icon = Icons.Default.Search, title = "未找到用户", subtitle = "请检查用户名拼写")
         } else {
