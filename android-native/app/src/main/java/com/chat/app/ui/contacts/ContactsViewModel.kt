@@ -98,7 +98,7 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
             setLoading(true)
             runCatching { repository.sendFriendRequest(username, message) }
                 .onSuccess { _uiState.value = _uiState.value.copy(isLoading = false) }
-                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false, error = it.message) }
+                .onFailure { _uiState.value = _uiState.value.copy(isLoading = false) }
         }
     }
 
